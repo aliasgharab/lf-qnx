@@ -1,0 +1,19 @@
+# Build output (scripts/build.sh puts everything under build/)
+/build/
+
+# Plain `lfc` runs write these at the repo root (anchored with / so the
+# vendored runtime/reactor-c/include/ stays tracked)
+/src-gen/
+/fed-gen/
+/bin/
+/include/
+
+# Raw kernel traces are large; commit screenshots/PNGs of them instead
+results/trace/*.kev
+results/trace/*.txt
+
+# Editor / OS junk
+.vscode/*
+!.vscode/settings.json
+.DS_Store
+*.swp
