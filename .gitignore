@@ -13,7 +13,7 @@ results/trace/*.kev
 results/trace/*.txt
 
 # Editor / OS junk
-.vscode/*
+/.vscode/*
 !.vscode/settings.json
 .DS_Store
 *.swp

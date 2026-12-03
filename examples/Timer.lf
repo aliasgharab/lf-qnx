@@ -1,0 +1,11 @@
+target C {
+    timeout: 10 s
+}
+main reactor Timer{
+    timer t (0,1 sec)
+    reaction(t){=
+        interval_t logical = lf_time_logical_elapsed();
+        interval_t physical = lf_time_physical_elapsed();
+        printf("Logical time is %lld ns and Physical time is %lld ns. \n",(long long)logical,(long long)physical);
+    =}
+}
