@@ -5,7 +5,7 @@
  *
  * @brief Atomic operations using GCC/Clang APIs.
  */
-#if defined(PLATFORM_Linux) || defined(PLATFORM_Darwin)
+#if defined(PLATFORM_Linux) || defined(PLATFORM_Darwin) || defined(PLATFORM_QNX)
 #if defined(__GNUC__) || defined(__clang__)
 
 #include "platform/lf_atomic.h"

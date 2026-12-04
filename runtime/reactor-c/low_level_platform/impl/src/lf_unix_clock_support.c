@@ -1,4 +1,4 @@
-#if defined(PLATFORM_Linux) || defined(PLATFORM_Darwin)
+#if defined(PLATFORM_Linux) || defined(PLATFORM_Darwin) || defined(PLATFORM_QNX)
 #include <time.h>
 #include <errno.h>
 

@@ -67,6 +67,9 @@ int lf_critical_section_exit(environment_t* env);
 #elif __APPLE__
 // Apple platforms
 #include "platform/lf_macos_support.h"
+#elif __QNX__
+// QNX
+#include "platform/lf_qnx_support.h"
 #elif __linux__
 // Linux
 #include "platform/lf_linux_support.h"
