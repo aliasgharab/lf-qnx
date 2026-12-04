@@ -19,19 +19,34 @@
 #include "low_level_platform.h"
 
 #include "platform/lf_unix_clock_support.h"
+#include <sys/neutrino.h>
+#include <stdint.h>
+#include <errno.h>
 
 #if defined LF_SINGLE_THREADED
 #include "lf_os_single_threaded_support.c"
 #else
 #include "lf_POSIX_threads_support.c"
 
+#define QNX_RUNMASK_BITS 64 //ThreadCtl's _NTO_TCTL_RUNMASK takes a uint64_t
+
 int lf_thread_set_cpu(lf_thread_t thread, size_t cpu_number) {
-  // Create a CPU-set consisting of only the desired CPU
-  (void)thread;
-  (void)cpu_number;
-  // TODO: QNX pins threads with ThreadCtl(_NTO_TCTL_RUNMASK, ...), which only acts on
-  // the calling thread. Not needed yet; report "not supported".
-  return -1;
+  // Make sure CPU exists and max should be 64
+  if (cpu_number >= lf_available_cores() || cpu_number >= QNX_RUNMASK_BITS)
+  {
+    return EINVAL;
+  }
+  if (!pthread_equal(thread, pthread_self()))
+  {
+    return ENOTSUP; //Make sure we are on the calling thread
+  }
+  uint64_t runmask = 1ULL << cpu_number;
+  if (ThreadCtl(_NTO_TCTL_RUNMASK, (void*)(uintptr_t)runmask) == -1)
+  {
+    return errno;
+  }
+
+  return 0;
 }
 
 int lf_thread_set_priority(lf_thread_t thread, int priority) {
