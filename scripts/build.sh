@@ -10,7 +10,7 @@
 #     -- <lfc args...>    anything after -- goes straight to lfc (e.g. --tracing, -w 4)
 #
 # Steps: lfc generates C (no compile) → CMake configures it with the qcc toolchain file
-#        → build. Output: build/<qnx|host>/<Name>/<Name>, printed on the last line.
+#        → build. Output: build/<qnx|host>/<Name>[-st][-debug]/<Name>, printed on the last line.
 # Needs: lfc on PATH; for QNX, ~/qnx800 (or QNX_SDP) with qnxsdp-env.sh.
 # The .lf file must be inside this repo (examples/, bench/, demo/): lfc 0.13.0 crashes
 # when the source sits outside the folder that holds the output path.
@@ -18,14 +18,14 @@ set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 SDP=${QNX_SDP:-$HOME/qnx800}
-target=qnx; runtime=""; build_type=Release; lfc_args=()
+target=qnx; runtime=""; build_type=Release; lfc_args=(); variant=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --host) target=host; shift ;;
     --runtime) runtime=$(realpath "$2"); shift 2 ;;
-    --single-threaded) lfc_args+=(--single-threaded); shift ;;
-    --debug) build_type=Debug; shift ;;
+    --single-threaded) lfc_args+=(--single-threaded); variant+="-st"; shift ;;
+    --debug) build_type=Debug; variant+="-debug"; shift ;;
     --) shift; lfc_args+=("$@"); break ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
     *) lf_file=$(realpath "$1"); shift ;;
@@ -36,8 +36,8 @@ done
 [ -n "$runtime" ] && lfc_args+=(--external-runtime-path="$runtime")
 
 name=$(basename "$lf_file" .lf)
-gen="$REPO/build/lf-gen/$target"           # lfc output root (src-gen/ lands here)
-out="$REPO/build/$target/$name"            # CMake build dir; binary ends up here
+gen="$REPO/build/lf-gen/$target$variant"   # lfc output root (src-gen/ lands here), one per variant
+out="$REPO/build/$target/$name$variant"    # CMake build dir; binary ends up here (-st / -debug variants kept apart)
 
 mkdir -p "$gen"   # lfc refuses an output path that doesn't exist yet
 echo "== lfc: generating C for $name (${runtime:-bundled runtime})"
