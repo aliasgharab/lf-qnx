@@ -28,7 +28,30 @@
 #else
 #include "lf_POSIX_threads_support.c"
 
-#define QNX_RUNMASK_BITS 64 //ThreadCtl's _NTO_TCTL_RUNMASK takes a uint64_t
+#define QNX_RUNMASK_BITS 64 // ThreadCtl's _NTO_TCTL_RUNMASK takes a uint64_t
+// LF thread priorities on QNX map into [QNX_MIN_LF_PRIORITY, QNX_MAX_LF_PRIORITY].
+// Measured on the QNX 8.0 QEMU image: drivers such as io-sock and disk run at 21, so LF
+// threads stay below them; normal programs run at 10, so real-time LF threads stay above.
+// Override from CMake (e.g. -DQNX_MAX_LF_PRIORITY=14) on boards with other driver priorities.
+#ifndef QNX_MAX_LF_PRIORITY
+#define QNX_MAX_LF_PRIORITY 20
+#endif
+#ifndef QNX_MIN_LF_PRIORITY
+#define QNX_MIN_LF_PRIORITY 11
+#endif
+// Priority for LF_SCHED_FAIR (SCHED_OTHER): QNX has no priority 0 outside the idle thread,
+// so use the normal-program default.
+#define QNX_FAIR_PRIORITY 10
+
+static int qnx_clamp_priority(int p) {
+  if (p > QNX_MAX_LF_PRIORITY) {
+    return QNX_MAX_LF_PRIORITY;
+  }
+  if (p < QNX_MIN_LF_PRIORITY) {
+    return QNX_MIN_LF_PRIORITY;
+  }
+  return p;
+}
 
 int lf_thread_set_cpu(lf_thread_t thread, size_t cpu_number) {
   // Make sure CPU exists and max should be 64
@@ -68,6 +91,8 @@ int lf_thread_set_priority(lf_thread_t thread, int priority) {
   if (min_pri == -1 || max_pri == -1) {
     return -1;
   }
+  min_pri = qnx_clamp_priority(min_pri);
+  max_pri = qnx_clamp_priority(max_pri);
 
   final_priority = map_priorities(priority, min_pri, max_pri);
   if (final_priority < 0) {
@@ -94,17 +119,17 @@ int lf_thread_set_scheduling_policy(lf_thread_t thread, lf_scheduling_policy_t* 
   switch (policy->policy) {
   case LF_SCHED_FAIR:
     posix_policy = SCHED_OTHER;
-    schedparam.sched_priority = 0;
+    schedparam.sched_priority = QNX_FAIR_PRIORITY;
     set_priority = false;
     break;
   case LF_SCHED_TIMESLICE:
     posix_policy = SCHED_RR;
-    schedparam.sched_priority = sched_get_priority_max(SCHED_RR);
+    schedparam.sched_priority = qnx_clamp_priority(sched_get_priority_max(SCHED_RR));
     set_priority = true;
     break;
   case LF_SCHED_PRIORITY:
     posix_policy = SCHED_FIFO;
-    schedparam.sched_priority = sched_get_priority_max(SCHED_FIFO);
+    schedparam.sched_priority = qnx_clamp_priority(sched_get_priority_max(SCHED_FIFO));
     set_priority = true;
     break;
   default:
