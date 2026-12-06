@@ -161,15 +161,14 @@ int lf_sleep(interval_t sleep_duration) {
   return nanosleep((const struct timespec*)&tp, (struct timespec*)&remaining);
 }
 
+// Known limitation (as on Linux/macOS): nothing wakes this sleep early in the single-threaded runtime.
 int _lf_interruptable_sleep_until_locked(environment_t* env, instant_t wakeup_time) {
   (void)env;
-  interval_t sleep_duration = wakeup_time - lf_time_physical();
+  struct timespec wakeup = convert_ns_to_timespec(wakeup_time);
+  int result = clock_nanosleep(LF_PHYSICAL_CLOCK, TIMER_ABSTIME, &wakeup, NULL);
 
-  if (sleep_duration <= 0) {
-    return 0;
-  } else {
-    return lf_sleep(sleep_duration);
-  }
+  // Only EINTR means interrupted; other errors return 0 so the caller doesn't retry forever.
+  return result == EINTR ? -1 : 0;
 }
 
 int lf_nanosleep(interval_t sleep_duration) { return lf_sleep(sleep_duration); }

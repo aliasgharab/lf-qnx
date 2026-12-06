@@ -1,11 +1,4 @@
 #if defined(PLATFORM_Linux) || defined(PLATFORM_Darwin) || defined(PLATFORM_QNX)
-#if defined(PLATFORM_QNX)
-// Note: CLOCK_MONOTONIC counts from boot, so physical times on QNX don't share an
-// epoch with other machines. Federated execution across hosts is not supported on QNX.
-#define LF_PHYSICAL_CLOCK CLOCK_MONOTONIC // can't be set or jump
-#else
-#define LF_PHYSICAL_CLOCK CLOCK_REALTIME // upstream behaviour
-#endif
 #include <time.h>
 #include <errno.h>
 

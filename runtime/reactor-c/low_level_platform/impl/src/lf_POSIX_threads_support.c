@@ -49,7 +49,7 @@ int lf_cond_init(lf_cond_t* cond, lf_mutex_t* mutex) {
   pthread_condattr_setpshared(&cond_attr, PTHREAD_PROCESS_PRIVATE);
 #if defined (PLATFORM_QNX)
    //Wake-up times come from CLOCK_MONOTONIC, so timed waits must use it too.
-  int clock_result = pthread_condattr_setclock(&cond_attr, CLOCK_MONOTONIC);
+  int clock_result = pthread_condattr_setclock(&cond_attr, LF_PHYSICAL_CLOCK);
   if (clock_result != 0) {
     pthread_condattr_destroy(&cond_attr);
     return clock_result;

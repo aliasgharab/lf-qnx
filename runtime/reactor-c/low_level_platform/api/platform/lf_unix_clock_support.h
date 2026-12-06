@@ -10,6 +10,14 @@
 #include <time.h>
 #include <errno.h>
 
+// The clock LF reads physical time from. Every sleep and timed wait must use the same one.
+#if defined(PLATFORM_QNX)
+// CLOCK_MONOTONIC counts from boot, so federated execution across hosts isn't supported on QNX.
+#define LF_PHYSICAL_CLOCK CLOCK_MONOTONIC // can't be set or jump
+#else
+#define LF_PHYSICAL_CLOCK CLOCK_REALTIME // upstream behaviour
+#endif
+
 /**
  * @brief Convert a _lf_time_spec_t ('tp') to an instant_t representation in
  * nanoseconds.
