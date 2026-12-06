@@ -1,0 +1,18 @@
+// Demonstrates LF's scheduling API on QNX: at startup the reaction's thread switches to
+// SCHED_FIFO at the highest LF priority, which the QNX layer caps below the system drivers.
+// Check it on the VM while it runs: pidin -p Priority
+target C {
+    timeout: 20 s
+}
+main reactor Priority{
+    timer t (0,1 sec)
+    reaction(startup){=
+        lf_scheduling_policy_t policy = {.policy = LF_SCHED_PRIORITY, .priority = LF_SCHED_MAX_PRIORITY};
+        int r = lf_thread_set_scheduling_policy(lf_thread_self(), &policy);
+        lf_print("set_scheduling_policy returned %d", r);
+    =}
+    reaction(t){=
+        // Only keeps the program alive long enough to inspect it.
+        lf_print("tick");
+    =}
+}
