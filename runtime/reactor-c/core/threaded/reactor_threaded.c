@@ -1086,7 +1086,8 @@ int lf_reactor_c_main(int argc, const char* argv[]) {
 
   LF_PRINT_DEBUG("Start time: " PRINTF_TIME "ns", start_time);
 
-#ifdef MINIMAL_STDLIB
+#if defined(MINIMAL_STDLIB) || defined(PLATFORM_QNX)
+  // On QNX physical time is CLOCK_MONOTONIC (time since boot), not a calendar date.
   lf_print_info("---- Start execution ----");
 #else
   struct timespec physical_time_timespec = {start_time / BILLION, start_time % BILLION};
