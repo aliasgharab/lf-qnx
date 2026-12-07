@@ -1,0 +1,15 @@
+target C{
+    timeout: 5 s
+}
+main reactor Lateness{
+    timer t(0, 10 ms)
+    reaction(startup){=
+        printf("logical,physical,lateness\n");
+    =}
+    reaction(t){=
+        instant_t logical = lf_time_logical_elapsed();
+        instant_t physical = lf_time_physical_elapsed();
+        printf("%lld,%lld,%lld\n", (long long)logical, (long long)physical,
+        (long long)(physical - logical));
+    =}
+}
