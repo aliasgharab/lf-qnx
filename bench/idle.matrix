@@ -1,0 +1,2 @@
+# Lateness on QNX, idle, with the current runtime (1 ms tick)
+config idle --prog bench/Lateness.lf

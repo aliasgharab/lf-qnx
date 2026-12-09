@@ -1,0 +1,7 @@
+matrix: /home/aaab/QNX-Hackathon/projects/lf-qnx/bench/idle.matrix
+date: 2026-12-08T21:06:30-05:00
+vm: 192.168.122.88  QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+lf-qnx: cc49649
+runs per config (default): 3
+
+config idle --prog bench/Lateness.lf

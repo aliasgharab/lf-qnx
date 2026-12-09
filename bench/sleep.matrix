@@ -1,0 +1,4 @@
+# Single-threaded Lateness under CPU stress (2 busy loops = both CPUs):
+# relative sleep (runtime before 51d7e8c) vs absolute sleep (current runtime)
+config sleep-relative --prog bench/Lateness.lf --build "--single-threaded" --ref 51d7e8c~1 --stress "spin 2"
+config sleep-absolute --prog bench/Lateness.lf --build "--single-threaded" --stress "spin 2"
