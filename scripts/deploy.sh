@@ -34,5 +34,6 @@ fi
 
 bin=$(realpath "$1"); shift
 name=$(basename "$bin")
-scp -q "${SSH_OPT[@]}" "$bin" "root@$ip:/tmp/$name"
-ssh "${SSH_OPT[@]}" "root@$ip" "chmod +x /tmp/$name && /tmp/$name $*"
+# Upload under a temporary name, then rename: QNX refuses to overwrite a binary that just ran.
+scp -q "${SSH_OPT[@]}" "$bin" "root@$ip:/tmp/.$name.new"
+ssh "${SSH_OPT[@]}" "root@$ip" "mv -f /tmp/.$name.new /tmp/$name && chmod +x /tmp/$name && /tmp/$name $*"
