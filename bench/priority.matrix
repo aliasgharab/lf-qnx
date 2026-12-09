@@ -1,0 +1,4 @@
+# Threaded Lateness under CPU stress (2 busy loops at priority 10):
+# normal priority vs real-time priority above the load
+config stressed-prio10  --prog bench/Lateness.lf --stress "spin 2"
+config stressed-fifo15  --prog bench/Lateness.lf --stress "spin 2" --prefix "on -p 15f"

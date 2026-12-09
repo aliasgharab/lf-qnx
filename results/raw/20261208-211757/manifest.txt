@@ -1,0 +1,8 @@
+matrix: /home/aaab/QNX-Hackathon/projects/lf-qnx/bench/priority.matrix
+date: 2026-12-08T21:17:57-05:00
+vm: 192.168.122.88  QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+lf-qnx: 0aeb579
+runs per config (default): 5
+
+config stressed-prio10  --prog bench/Lateness.lf --stress "spin 2"
+config stressed-fifo15  --prog bench/Lateness.lf --stress "spin 2" --prefix "on -p 15f"
