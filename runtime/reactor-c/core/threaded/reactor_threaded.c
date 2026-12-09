@@ -778,7 +778,38 @@ static bool _lf_worker_handle_violations(environment_t* env, int worker_number, 
               _lf_worker_handle_deadline_violation_for_reaction(env, worker_number, reaction);
   return violation;
 }
-
+#if defined(LF_DEADLINE_PRIORITIES)
+static thread_local int lf_worker_priority = -1; // per worker thread; -1 = not set yet
+/**
+ * Turns a reaction's deadline into a Lingua Franca priority.
+ * @param deadline Deadline we are converting
+ *
+ * @return an integer corresponding to a priority, 0-99
+ */
+static int lf_deadline_to_priority(interval_t deadline) {
+  if (deadline < 0) 
+  {
+    return LF_SCHED_MIN_PRIORITY; // no deadline: lowest real-time priority
+  }
+  else if (deadline <= MSEC(1)) 
+  {
+    return LF_SCHED_MAX_PRIORITY;
+  }
+  else if (deadline <= MSEC(10)) 
+  {
+    return 75;
+  }
+  else if (deadline <= MSEC(100)) 
+  {
+    return 50;
+  }
+  else if (deadline <= SEC(1)) 
+  {
+    return 25;
+  }
+  return LF_SCHED_MIN_PRIORITY;
+}
+#endif
 /**
  * Invoke 'reaction' and schedule any resulting triggered reaction(s) on the
  * reaction queue.
@@ -792,6 +823,15 @@ static bool _lf_worker_handle_violations(environment_t* env, int worker_number, 
 static void _lf_worker_invoke_reaction(environment_t* env, int worker_number, reaction_t* reaction) {
   LF_PRINT_LOG("Env %u: Worker %d: Invoking reaction %s at elapsed tag " PRINTF_TAG ".", env->id, worker_number,
                reaction->name, env->current_tag.time - start_time, env->current_tag.microstep);
+#if defined(LF_DEADLINE_PRIORITIES)
+  // Shorter deadline = higher OS priority, so urgent reactions run first under load.
+  int priority = lf_deadline_to_priority(reaction->deadline);
+  if (priority != lf_worker_priority) { // skip the kernel call if unchanged
+    if (lf_thread_set_priority(lf_thread_self(), priority) == 0) {
+      lf_worker_priority = priority; // remember only on success, so failures retry
+    }
+  }
+#endif // LF_DEADLINE_PRIORITIES
   _lf_invoke_reaction(env, reaction, worker_number);
 
   // If the reaction produced outputs, put the resulting triggered
