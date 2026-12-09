@@ -778,38 +778,33 @@ static bool _lf_worker_handle_violations(environment_t* env, int worker_number, 
               _lf_worker_handle_deadline_violation_for_reaction(env, worker_number, reaction);
   return violation;
 }
+
 #if defined(LF_DEADLINE_PRIORITIES)
-static thread_local int lf_worker_priority = -1; // per worker thread; -1 = not set yet
+// Priority this worker last set (-1 = none). Don't mix with priority calls in reactions.
+static thread_local int lf_worker_priority = -1;
+
 /**
- * Turns a reaction's deadline into a Lingua Franca priority.
- * @param deadline Deadline we are converting
- *
- * @return an integer corresponding to a priority, 0-99
+ * Map a reaction's inferred deadline (its own or the earliest downstream one, as used by
+ * GEDF_NP) to an LF priority: shorter deadline, higher priority.
+ * The inferred deadline is stored in the upper 48 bits of reaction->index.
  */
-static int lf_deadline_to_priority(interval_t deadline) {
-  if (deadline < 0) 
-  {
-    return LF_SCHED_MIN_PRIORITY; // no deadline: lowest real-time priority
-  }
-  else if (deadline <= MSEC(1)) 
-  {
+static int lf_deadline_to_priority(reaction_t* reaction) {
+  interval_t deadline = (interval_t)(reaction->index >> 16);
+  if (deadline >= (interval_t)(ULLONG_MAX >> 16)) {
+    return LF_SCHED_MIN_PRIORITY; // no deadline here or downstream
+  } else if (deadline <= MSEC(1)) {
     return LF_SCHED_MAX_PRIORITY;
-  }
-  else if (deadline <= MSEC(10)) 
-  {
+  } else if (deadline <= MSEC(10)) {
     return 75;
-  }
-  else if (deadline <= MSEC(100)) 
-  {
+  } else if (deadline <= MSEC(100)) {
     return 50;
-  }
-  else if (deadline <= SEC(1)) 
-  {
+  } else if (deadline <= SEC(1)) {
     return 25;
   }
-  return LF_SCHED_MIN_PRIORITY;
+  return 1; // longer than 1 s: still above "no deadline"
 }
-#endif
+#endif // LF_DEADLINE_PRIORITIES
+
 /**
  * Invoke 'reaction' and schedule any resulting triggered reaction(s) on the
  * reaction queue.
@@ -825,11 +820,13 @@ static void _lf_worker_invoke_reaction(environment_t* env, int worker_number, re
                reaction->name, env->current_tag.time - start_time, env->current_tag.microstep);
 #if defined(LF_DEADLINE_PRIORITIES)
   // Shorter deadline = higher OS priority, so urgent reactions run first under load.
-  int priority = lf_deadline_to_priority(reaction->deadline);
+  int priority = lf_deadline_to_priority(reaction);
   if (priority != lf_worker_priority) { // skip the kernel call if unchanged
-    if (lf_thread_set_priority(lf_thread_self(), priority) == 0) {
-      lf_worker_priority = priority; // remember only on success, so failures retry
+    if (lf_thread_set_priority(lf_thread_self(), priority) != 0 && lf_worker_priority == -1) {
+      lf_print_warning("Worker %d: could not set thread priority; deadline priorities have no effect.",
+                       worker_number);
     }
+    lf_worker_priority = priority; // remember even on failure, so a failing call isn't retried each time
   }
 #endif // LF_DEADLINE_PRIORITIES
   _lf_invoke_reaction(env, reaction, worker_number);

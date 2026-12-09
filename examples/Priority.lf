@@ -2,8 +2,7 @@
 // SCHED_FIFO at the highest LF priority, which the QNX layer caps below the system drivers.
 // Check it on the VM while it runs: pidin -p Priority
 target C {
-    timeout: 20 s,
-    compile-definitions: { LF_DEADLINE_PRIORITIES: "1" }
+    timeout: 20 s
 }
 main reactor Priority{
     timer t (0,1 sec)
