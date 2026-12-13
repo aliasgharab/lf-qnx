@@ -1,0 +1,68 @@
+// Demo pipeline for the QNX video: Sensor -> Perception -> Control.
+// The sensor replays a seeded pseudo-random sequence at 10 ms, perception
+// smooths it, and control clamps it into an actuator command with a 20 ms
+// deadline (two sample periods; the VM occasionally spikes past 5 ms of lag
+// even idle). A missed deadline takes the safe-stop handler, which sets the
+// command to 0 and says so. Control prints only logical time and the
+// command, so the output is identical on every run (see
+// scripts/determinism.sh) no matter how the QNX scheduler interleaves it.
+target C {
+    timeout: 12 s
+}
+
+reactor Sensor {
+    output out:int
+    timer tick(0, 10 ms)
+    state seed:int = 42
+    reaction(tick) -> out {=
+        // Linear congruential generator: same samples every run.
+        // 64-bit multiply first: in 32-bit int arithmetic this overflows (UB).
+        self->seed = (int)(((long long)self->seed * 1103515245LL + 12345) % 2147483648LL);
+        lf_set(out, (self->seed >> 16) % 121 - 60);
+    =}
+}
+
+reactor Perception {
+    input sample:int
+    output filtered:int
+    state previous:int = 0
+    reaction(sample) -> filtered {=
+        // Two-sample moving average, in the style of the bench programs.
+        lf_set(filtered, (sample->value + self->previous) / 2);
+        self->previous = sample->value;
+    =}
+}
+
+reactor Control {
+    input filtered:int
+    output cmd:int
+    reaction(filtered) -> cmd {=
+        int value = filtered->value;
+        if (value > 50) {
+            value = 50;
+        } else if (value < -50) {
+            value = -50;
+        }
+        lf_set(cmd, value);
+    =} deadline(20 ms) {=
+        // Safe stop: this handler runs instead of the reaction above when
+        // the deadline is missed, so a late value never drives the actuator.
+        lf_print("SAFE-STOP at logical %lld ns: deadline missed, command set to 0",
+                 (long long)lf_time_logical_elapsed());
+        lf_set(cmd, 0);
+    =}
+}
+
+main reactor Pipeline {
+    a = new Sensor()
+    b = new Perception()
+    c = new Control()
+    a.out -> b.sample
+    b.filtered -> c.filtered
+    reaction(startup) {=
+        printf("logical_ns,command\n");
+    =}
+    reaction(c.cmd) {=
+        printf("%lld,%d\n", (long long)lf_time_logical_elapsed(), c.cmd->value);
+    =}
+}
