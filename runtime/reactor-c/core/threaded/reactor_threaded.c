@@ -803,6 +803,22 @@ static int lf_deadline_to_priority(reaction_t* reaction) {
   }
   return 1; // longer than 1 s: still above "no deadline"
 }
+
+/**
+ * Raise this worker's OS priority for 'reaction' (shorter deadline = higher priority).
+ * Called as soon as the reaction is dequeued, before violation handling, so a boosted
+ * worker also runs deadline handlers promptly. Warns once per worker on failure.
+ */
+static void lf_apply_deadline_priority(int worker_number, reaction_t* reaction) {
+  int priority = lf_deadline_to_priority(reaction);
+  if (priority != lf_worker_priority) { // skip the kernel call if unchanged
+    if (lf_thread_set_priority(lf_thread_self(), priority) != 0 && lf_worker_priority == -1) {
+      lf_print_warning("Worker %d: could not set thread priority; deadline priorities have no effect.",
+                       worker_number);
+    }
+    lf_worker_priority = priority; // remember even on failure, so a failing call isn't retried each time
+  }
+}
 #endif // LF_DEADLINE_PRIORITIES
 
 /**
@@ -818,17 +834,6 @@ static int lf_deadline_to_priority(reaction_t* reaction) {
 static void _lf_worker_invoke_reaction(environment_t* env, int worker_number, reaction_t* reaction) {
   LF_PRINT_LOG("Env %u: Worker %d: Invoking reaction %s at elapsed tag " PRINTF_TAG ".", env->id, worker_number,
                reaction->name, env->current_tag.time - start_time, env->current_tag.microstep);
-#if defined(LF_DEADLINE_PRIORITIES)
-  // Shorter deadline = higher OS priority, so urgent reactions run first under load.
-  int priority = lf_deadline_to_priority(reaction);
-  if (priority != lf_worker_priority) { // skip the kernel call if unchanged
-    if (lf_thread_set_priority(lf_thread_self(), priority) != 0 && lf_worker_priority == -1) {
-      lf_print_warning("Worker %d: could not set thread priority; deadline priorities have no effect.",
-                       worker_number);
-    }
-    lf_worker_priority = priority; // remember even on failure, so a failing call isn't retried each time
-  }
-#endif // LF_DEADLINE_PRIORITIES
   _lf_invoke_reaction(env, reaction, worker_number);
 
   // If the reaction produced outputs, put the resulting triggered
@@ -877,6 +882,9 @@ static void _lf_worker_do_work(environment_t* env, int worker_number) {
     }
 #endif // FEDERATED_CENTRALIZED
 
+#if defined(LF_DEADLINE_PRIORITIES)
+    lf_apply_deadline_priority(worker_number, current_reaction_to_execute);
+#endif // LF_DEADLINE_PRIORITIES
     bool violation = _lf_worker_handle_violations(env, worker_number, current_reaction_to_execute);
 
     if (!violation) {
