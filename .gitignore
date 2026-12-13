@@ -12,6 +12,9 @@
 results/trace/*.kev
 results/trace/*.txt
 
+# Rendered demo video is large; the YouTube upload is the canonical copy
+results/video/*.mp4
+
 # Editor / OS junk
 /.vscode/
 !.vscode/settings.json
