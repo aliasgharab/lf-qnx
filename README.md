@@ -126,8 +126,7 @@ shows exactly the port's diff against upstream: QNX platform selection in
 CMake and the header chain, the new `lf_qnx_support.{h,c}` platform layer,
 monotonic-clock and absolute-sleep changes, `ThreadCtl` CPU affinity,
 priority clamping, and the deadline→priority mapping in the threaded worker
-loop. This repo is packaged to be proposed upstream as QNX support for
-reactor-c; the submission links that upstream issue.
+loop. Upstream proposal: [lf-lang/reactor-c#614](https://github.com/lf-lang/reactor-c/issues/614).
 
 ## Repository layout
 
