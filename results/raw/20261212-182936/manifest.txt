@@ -1,0 +1,8 @@
+matrix: /home/aaab/QNX-Hackathon/projects/lf-qnx/bench/deadline.matrix
+date: 2026-12-12T18:29:36-05:00
+vm: 192.168.122.88  QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+lf-qnx: bd2a351 (+uncommitted changes)
+runs per config (default): 3
+
+config plain-stressed --prog bench/Lateness.lf --stress "spin 2"
+config deadline-mapped-stressed --prog bench/DeadlineLateness.lf --stress "spin 2"

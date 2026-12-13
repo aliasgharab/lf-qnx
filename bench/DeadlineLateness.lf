@@ -1,0 +1,28 @@
+// Same measurements as Lateness.lf, but the timer reaction carries a
+// 10 ms LF deadline and the deadline-to-priority mapping is on
+// (LF_DEADLINE_PRIORITIES): the QNX layer turns the inferred deadline
+// into the worker thread's OS priority before the reaction runs.
+// Compare against Lateness.lf under the same CPU stress (bench/*.matrix).
+target C {
+    timeout: 5 s,
+    compile-definitions: { LF_DEADLINE_PRIORITIES: "1" }
+}
+main reactor DeadlineLateness {
+    timer t(0, 10 ms)
+    reaction(startup) {=
+        printf("logical,physical,lateness\n");
+    =}
+    reaction(t) {=
+        instant_t logical = lf_time_logical_elapsed();
+        instant_t physical = lf_time_physical_elapsed();
+        printf("%lld,%lld,%lld\n", (long long)logical, (long long)physical,
+        (long long)(physical - logical));
+    =} deadline(10 ms) {=
+        // Missed deadline: record the sample anyway, with its lateness,
+        // so a miss shows up in the CSV instead of vanishing from it.
+        instant_t logical = lf_time_logical_elapsed();
+        instant_t physical = lf_time_physical_elapsed();
+        printf("%lld,%lld,%lld\n", (long long)logical, (long long)physical,
+        (long long)(physical - logical));
+    =}
+}

@@ -1,0 +1,6 @@
+# Deadline-to-priority mapping under CPU stress (2 busy loops at priority 10):
+# plain Lateness (workers stay at the normal priority) vs DeadlineLateness
+# (10 ms reaction deadline + LF_DEADLINE_PRIORITIES, so the QNX layer raises
+# the worker's OS priority before the reaction runs).
+config plain-stressed --prog bench/Lateness.lf --stress "spin 2"
+config deadline-mapped-stressed --prog bench/DeadlineLateness.lf --stress "spin 2"
